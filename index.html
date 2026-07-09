@@ -1,127 +1,136 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Today</title>
-<link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Today</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
-<div class="app">
-  <header>
-    <div>
-      <div class="date-label" id="dateLabel">Today</div>
-    </div>
-    <div class="header-actions">
-      <button class="theme-toggle" id="askToggle" aria-label="Ask about your day">✨</button>
-      <button class="theme-toggle" id="historyToggle" aria-label="View history">📅</button>
-      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">🌙</button>
-    </div>
-    <input type="file" id="importFile" accept="application/json" style="display:none" />
-  </header>
-  <div class="title" id="greeting">Today</div>
+  <div class="app">
+    <header>
+      <div>
+        <div class="date-label" id="dateLabel">Today-ToDO</div>
+      </div>
+      <div class="header-actions">
+        <button class="theme-toggle" id="askToggle" aria-label="Ask about your day">✨</button>
+        <button class="theme-toggle" id="historyToggle" aria-label="View history">📅</button>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">🌙</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json" style="display:none" />
+    </header>
+    <div class="title" id="greeting">Today</div>
 
-  <div class="hero">
-    <div class="ring-wrap">
-      <svg viewBox="0 0 84 84">
-        <circle class="ring-bg" cx="42" cy="42" r="36"></circle>
-        <circle class="ring-fg" id="ringFg" cx="42" cy="42" r="36" stroke-dasharray="226.19" stroke-dashoffset="226.19"></circle>
-      </svg>
-      <div class="ring-pct" id="ringPct">0%</div>
+    <div class="hero">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 84 84">
+          <circle class="ring-bg" cx="42" cy="42" r="36"></circle>
+          <circle class="ring-fg" id="ringFg" cx="42" cy="42" r="36" stroke-dasharray="226.19"
+            stroke-dashoffset="226.19"></circle>
+        </svg>
+        <div class="ring-pct" id="ringPct">0%</div>
+      </div>
+      <div class="hero-text">
+        <div class="big" id="heroBig">No tasks yet</div>
+        <div class="small" id="heroSmall">Add something to get started</div>
+      </div>
     </div>
-    <div class="hero-text">
-      <div class="big" id="heroBig">No tasks yet</div>
-      <div class="small" id="heroSmall">Add something to get started</div>
+
+    <div class="add-card">
+      <div class="add-row">
+        <input type="text" id="taskInput" placeholder="Add a task for today..." maxlength="120" />
+        <button class="add-btn" id="addBtn" disabled>+</button>
+      </div>
+      <div class="add-options">
+        <div class="chip active" data-priority="low" id="chipLow"><span class="dot"
+            style="background:var(--green)"></span>Low</div>
+        <div class="chip" data-priority="medium" id="chipMed"><span class="dot"
+            style="background:var(--orange)"></span>Medium</div>
+        <div class="chip" data-priority="high" id="chipHigh"><span class="dot" style="background:var(--red)"></span>High
+        </div>
+        <input type="time" id="timeInput" />
+      </div>
+    </div>
+
+    <div class="ai-log-card">
+      <div class="ai-log-title">🤖 AI tools used today</div>
+      <div class="ai-log-row">
+        <input type="text" id="aiNoteInput" placeholder="What did you use it for?" maxlength="100" />
+        <button class="add-btn" id="aiLogBtn" disabled>+</button>
+      </div>
+      <div class="ai-tool-chips" id="aiToolChips">
+        <div class="tool-chip active" data-tool="ChatGPT"><span class="tool-dot"
+            style="background:#10A37F"></span>ChatGPT</div>
+        <div class="tool-chip" data-tool="Gemini"><span class="tool-dot" style="background:#4285F4"></span>Gemini</div>
+        <div class="tool-chip" data-tool="Claude"><span class="tool-dot" style="background:#D97757"></span>Claude</div>
+        <div class="tool-chip" data-tool="Other"><span class="tool-dot" style="background:#8A8A8E"></span>Other</div>
+      </div>
+      <div class="ai-log-list" id="aiLogList"></div>
+    </div>
+
+    <div class="search-bar">
+      <span class="icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search your tasks..." />
+      <button class="search-clear" id="searchClear" style="display:none">✕</button>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-filter="all">All</div>
+      <div class="tab" data-filter="active">Active</div>
+      <div class="tab" data-filter="done">Done</div>
+    </div>
+
+    <div class="list" id="list"></div>
+  </div>
+
+  <div class="sheet-backdrop" id="askBackdrop"></div>
+  <div class="sheet" id="askSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title">Ask about your day</div>
+      <button class="sheet-close" id="askSheetClose" aria-label="Close">✕</button>
+    </div>
+    <div class="sheet-body" id="askSheetBody">
+      <div class="ask-intro">Ask in plain language — this looks at everything you've added, today and in your history,
+        and works out what matters. Runs fully on your device, nothing leaves this browser.</div>
+      <div class="ask-input-row">
+        <input type="text" id="askInput" placeholder="e.g. what do I have today?" />
+        <button class="ask-send" id="askSend" disabled>➤</button>
+      </div>
+      <div class="suggestion-chips">
+        <button class="sugg-chip" data-q="What do I have today?">What do I have today?</button>
+        <button class="sugg-chip" data-q="What should I do first?">What should I do first?</button>
+        <button class="sugg-chip" data-q="How am I doing this week?">How am I doing this week?</button>
+        <button class="sugg-chip" data-q="Am I overdue on anything?">Am I overdue on anything?</button>
+        <button class="sugg-chip" data-q="What AI tools did I use today?">What AI tools did I use today?</button>
+      </div>
+      <div id="askResponses"></div>
     </div>
   </div>
 
-  <div class="add-card">
-    <div class="add-row">
-      <input type="text" id="taskInput" placeholder="Add a task for today..." maxlength="120" />
-      <button class="add-btn" id="addBtn" disabled>+</button>
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <div class="sheet" id="historySheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title">History</div>
+      <button class="sheet-close" id="sheetClose" aria-label="Close">✕</button>
     </div>
-    <div class="add-options">
-      <div class="chip active" data-priority="low" id="chipLow"><span class="dot" style="background:var(--green)"></span>Low</div>
-      <div class="chip" data-priority="medium" id="chipMed"><span class="dot" style="background:var(--orange)"></span>Medium</div>
-      <div class="chip" data-priority="high" id="chipHigh"><span class="dot" style="background:var(--red)"></span>High</div>
-      <input type="time" id="timeInput" />
+    <div class="sheet-body" id="sheetBody"></div>
+    <div class="backup-row">
+      <button class="backup-btn" id="exportBtn">⬇️ Export backup</button>
+      <button class="backup-btn" id="importBtn">⬆️ Import backup</button>
     </div>
   </div>
 
-  <div class="ai-log-card">
-    <div class="ai-log-title">🤖 AI tools used today</div>
-    <div class="ai-log-row">
-      <input type="text" id="aiNoteInput" placeholder="What did you use it for?" maxlength="100" />
-      <button class="add-btn" id="aiLogBtn" disabled>+</button>
-    </div>
-    <div class="ai-tool-chips" id="aiToolChips">
-      <div class="tool-chip active" data-tool="ChatGPT"><span class="tool-dot" style="background:#10A37F"></span>ChatGPT</div>
-      <div class="tool-chip" data-tool="Gemini"><span class="tool-dot" style="background:#4285F4"></span>Gemini</div>
-      <div class="tool-chip" data-tool="Claude"><span class="tool-dot" style="background:#D97757"></span>Claude</div>
-      <div class="tool-chip" data-tool="Other"><span class="tool-dot" style="background:#8A8A8E"></span>Other</div>
-    </div>
-    <div class="ai-log-list" id="aiLogList"></div>
+  <div class="save-pulse" id="savePulse">✓ Saved</div>
+  <div class="toast" id="undoToast">
+    <span id="toastMsg">Task deleted</span>
+    <button class="toast-undo" id="toastUndoBtn">Undo</button>
   </div>
 
-  <div class="search-bar">
-    <span class="icon">🔍</span>
-    <input type="text" id="searchInput" placeholder="Search your tasks..." />
-    <button class="search-clear" id="searchClear" style="display:none">✕</button>
-  </div>
-
-  <div class="tabs">
-    <div class="tab active" data-filter="all">All</div>
-    <div class="tab" data-filter="active">Active</div>
-    <div class="tab" data-filter="done">Done</div>
-  </div>
-
-  <div class="list" id="list"></div>
-</div>
-
-<div class="sheet-backdrop" id="askBackdrop"></div>
-<div class="sheet" id="askSheet">
-  <div class="sheet-handle"></div>
-  <div class="sheet-header">
-    <div class="sheet-title">Ask about your day</div>
-    <button class="sheet-close" id="askSheetClose" aria-label="Close">✕</button>
-  </div>
-  <div class="sheet-body" id="askSheetBody">
-    <div class="ask-intro">Ask in plain language — this looks at everything you've added, today and in your history, and works out what matters. Runs fully on your device, nothing leaves this browser.</div>
-    <div class="ask-input-row">
-      <input type="text" id="askInput" placeholder="e.g. what do I have today?" />
-      <button class="ask-send" id="askSend" disabled>➤</button>
-    </div>
-    <div class="suggestion-chips">
-      <button class="sugg-chip" data-q="What do I have today?">What do I have today?</button>
-      <button class="sugg-chip" data-q="What should I do first?">What should I do first?</button>
-      <button class="sugg-chip" data-q="How am I doing this week?">How am I doing this week?</button>
-      <button class="sugg-chip" data-q="Am I overdue on anything?">Am I overdue on anything?</button>
-      <button class="sugg-chip" data-q="What AI tools did I use today?">What AI tools did I use today?</button>
-    </div>
-    <div id="askResponses"></div>
-  </div>
-</div>
-
-<div class="sheet-backdrop" id="sheetBackdrop"></div>
-<div class="sheet" id="historySheet">
-  <div class="sheet-handle"></div>
-  <div class="sheet-header">
-    <div class="sheet-title">History</div>
-    <button class="sheet-close" id="sheetClose" aria-label="Close">✕</button>
-  </div>
-  <div class="sheet-body" id="sheetBody"></div>
-  <div class="backup-row">
-    <button class="backup-btn" id="exportBtn">⬇️ Export backup</button>
-    <button class="backup-btn" id="importBtn">⬆️ Import backup</button>
-  </div>
-</div>
-
-<div class="save-pulse" id="savePulse">✓ Saved</div>
-<div class="toast" id="undoToast">
-  <span id="toastMsg">Task deleted</span>
-  <button class="toast-undo" id="toastUndoBtn">Undo</button>
-</div>
-
-<script src="app.js" defer></script>
+  <script src="app.js" defer></script>
 </body>
+
 </html>
