@@ -1,0 +1,6 @@
+services:
+  todo-app:
+    build: .
+    container_name: my-todo
+    ports:
+      - "8080:80"
