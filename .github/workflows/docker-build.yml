@@ -16,4 +16,7 @@ jobs:
                 password: ${{ secrets.DOCKERHUB_TOKEN }}
  
             - name: Build Docker Image
-              run: docker build -t todo-app .
+              run: docker build -t thilina128152/todo-app:latest .
+              
+            - name: Push Docker Image
+              run: docker push thilina128152/todo-app:latest
