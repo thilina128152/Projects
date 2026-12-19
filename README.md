@@ -1,78 +1,55 @@
-# Today — a local-first daily to-do app
+# My tasks
 
-A single-page, no-backend to-do app: today's tasks, a progress ring, priorities,
-search, an offline "Ask about your day" analysis panel, an AI-tool-usage log, and
-full task history — all persisted in the browser via `localStorage`. No account,
-no server, no API keys required.
+A small to-do app: add a task, mark it done, or delete it. One screen, with a basic sign-in so your list stays private and saved.
 
-## Files
+New tasks appear under **Today**. Use **Edit** to schedule a task for a future date and move it to **Upcoming**. Checked tasks move to **Completed**, grouped by the day you finished them.
 
-```
-index.html    — markup, links to the two files below
-styles.css    — all styling (light/dark theme via CSS variables)
-app.js        — all app logic (vanilla JS, no build step, no dependencies)
-```
+## Run locally
 
-Everything runs from static files. There is no build process — you can open
-`index.html` directly in a browser, or deploy the three files as-is to any
-static host.
+Start Docker Desktop, install dependencies, and configure `.env` from `.env.example` if needed. From this directory:
 
-## Run it locally
-
-Just double-click `index.html`, or serve it so `fetch`/storage behave exactly
-like they will in production:
-
-```bash
-# any of these work — pick whichever you have installed
-python3 -m http.server 8000
-npx serve .
-npx http-server .
+```powershell
+npm.cmd install
+npm.cmd run start:local
 ```
 
-Then visit `http://localhost:8000`.
+Open http://localhost:8080. The launcher starts PostgreSQL on port 5433, synchronizes the schema, builds the app, and starts the API and web server. Keep the terminal open; Ctrl+C stops the app and preserves the database.
 
-## Deploy it
+Set `DB_PORT` or `WEB_PORT` in `.env` if those ports are in use. Choose your own database password and a JWT secret of at least 32 characters. Keep `.env` out of version control.
 
-Since it's just static files, any static host works. A few easy options:
+## Run with Docker
 
-**Netlify (drag and drop)**
-1. Go to https://app.netlify.com/drop
-2. Drag the folder containing `index.html`, `styles.css`, `app.js` onto the page
-3. Done — you get a live URL immediately
-
-**Vercel**
-```bash
-npm i -g vercel
-vercel --prod
+```powershell
+docker compose up --build --detach --wait
 ```
-(run from inside this folder)
 
-**GitHub Pages**
-1. Push these three files to a GitHub repo
-2. Repo Settings → Pages → set source to your main branch, root folder
-3. Your app is live at `https://<username>.github.io/<repo>/`
+The application opens on the same URL. See [DEPLOYMENT.md](DEPLOYMENT.md) for health checks, CI, and backup instructions.
 
-**Cloudflare Pages**
-1. Push to a GitHub repo
-2. Cloudflare dashboard → Pages → Connect to Git → pick the repo
-3. Leave build command empty, output directory as `/`
+## Check the code
 
-## Data & storage notes
+```powershell
+npm.cmd test
+npm.cmd run build
+```
 
-- All tasks and AI-tool logs are stored in the visitor's own browser via
-  `localStorage`, scoped to whatever domain you deploy this on. Nobody's data
-  is sent to a server — including yours once deployed.
-- Because storage is per-browser and per-domain, a visitor's tasks won't
-  follow them across devices or browsers. The in-app **Export backup /
-  Import backup** buttons (in the History panel) let anyone download and
-  restore their own data as a `.json` file.
-- Local file (`file://`) use and hosted (`https://`) use both work identically
-  — nothing here depends on a live network connection.
+Database integration tests run when `TEST_DATABASE_URL` points to a separate database named `taskforge_test` with the Prisma schema applied. CI sets this up automatically. Never use your application database for regression tests.
 
-## Customizing
+The list uses `/api/v1/todos` with a title, an optional planned date, and a done flag. Checking a task records when it was finished. Existing task and account data is preserved.
 
-- Colors and theme tokens are CSS variables at the top of `styles.css`
-  (`:root` for light mode, `[data-theme="dark"]` for dark mode).
-- The "Ask about your day" logic (a local, rule-based analysis engine — not
-  a live AI call) lives in `app.js` inside the `analyzeQuery()` function, if
-  you want to add more question patterns.
+## Read the code
+
+See [CODE_GUIDE.md](CODE_GUIDE.md) for a short walkthrough of what happens when you press Add and where to change the design.
+
+Start with these three files:
+
+1. `apps/web/src/pages/SimpleTasksPage.tsx` displays the task list and buttons.
+2. `apps/web/src/lib/useTodos.ts` loads, adds, checks, and deletes tasks.
+3. `apps/web/src/index.css` controls the fonts, colours, spacing, and rounded corners using ordinary CSS.
+
+`AuthPage.tsx` is the sign-in form. `lib/auth.tsx` keeps track of the signed-in account, and `lib/api.ts` handles authenticated requests. `apps/api/src/routes/todos.ts` saves task changes to PostgreSQL.
+
+The previous frontend screens are stored in `archive/advanced-ui` and are not part of the running app. The active frontend does not use Tailwind, charts, drag-and-drop, or a page router.
+
+The retired API features and their tests are in `archive/advanced-api`. The running API has only account routes, `/todos`, and `/api/health`. Older database fields remain so existing saved data is not removed.
+
+The font stack uses the device's system font: the native Apple font on iPhone and Mac, with system fallbacks on Windows and other devices. No font download is needed.

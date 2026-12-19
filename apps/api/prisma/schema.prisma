@@ -1,0 +1,274 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum Status {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum Energy {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum Recurrence {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum EventType {
+  CREATED
+  POSTPONED
+  COMPLETED
+  REOPENED
+}
+
+model User {
+  id                   String   @id @default(uuid())
+  email                String   @unique
+  name                 String
+  passwordHash         String
+  xp                   Int      @default(0)
+  theme                String   @default("system")
+  timezone             String   @default("UTC")
+  dailyCapacityMinutes Int      @default(360)
+  focusMinutes         Int      @default(25)
+  breakMinutes         Int      @default(5)
+  longBreakMinutes     Int      @default(15)
+  createdAt            DateTime @default(now())
+
+  refreshTokens    RefreshToken[]
+  projects         Project[]
+  categories       Category[]
+  tags             Tag[]
+  tasks            Task[]
+  events           TaskEvent[]
+  focusSessions    FocusSession[]
+  energyLogs       EnergyLog[]
+  xpEvents         XpEvent[]
+  achievements     UserAchievement[]
+  missions         Mission[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  familyId  String    @default(uuid())
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model Project {
+  id     String @id @default(uuid())
+  userId String
+  name   String
+  color  String @default("#1F8A83")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks  Task[]
+  mission Mission?
+
+  @@unique([userId, name])
+}
+
+model Category {
+  id     String @id @default(uuid())
+  userId String
+  name   String
+  color  String @default("#C9972B")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks  Task[]
+
+  @@unique([userId, name])
+}
+
+model Tag {
+  id     String @id @default(uuid())
+  userId String
+  name   String
+  color  String @default("#5B6B7C")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks  Task[]
+
+  @@unique([userId, name])
+}
+
+model Task {
+  id              String     @id @default(uuid())
+  userId          String
+  projectId       String?
+  categoryId      String?
+  parentId        String?
+  title           String
+  description     String     @default("")
+  priority        Priority   @default(MEDIUM)
+  status          Status     @default(TODO)
+  energy          Energy     @default(MEDIUM)
+  dueDate         DateTime?
+  reminderAt      DateTime?
+  reminderSentAt  DateTime?
+  recurrence      Recurrence @default(NONE)
+  recurrenceEvery Int        @default(1)
+  estimateMinutes Int?
+  actualMinutes   Int?
+  postponeCount   Int        @default(0)
+  position        Float      @default(0)
+  plannedFor      String?
+  excludedFor     String?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project        Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  category       Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  parent         Task?            @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks       Task[]           @relation("Subtasks")
+  tags           Tag[]
+  checklistItems ChecklistItem[]
+  dependencies   TaskDependency[] @relation("Dependent")
+  dependents     TaskDependency[] @relation("Prerequisite")
+  events         TaskEvent[]
+  focusSessions  FocusSession[]
+  xpEvents       XpEvent[]
+  missionStep    MissionStep?
+
+  @@index([userId, status])
+  @@index([userId, dueDate])
+}
+
+model Mission {
+  id          String   @id @default(uuid())
+  userId      String
+  projectId   String   @unique
+  templateKey String
+  title       String
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  steps       MissionStep[]
+
+  @@unique([userId, templateKey])
+}
+
+model MissionStep {
+  id           String   @id @default(uuid())
+  missionId    String
+  taskId       String   @unique
+  position     Int
+  objective    String
+  verification String
+  rollback     String
+  evidence     String   @default("")
+  updatedAt    DateTime @updatedAt
+  mission      Mission  @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  task         Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([missionId, position])
+}
+
+model ChecklistItem {
+  id       String  @id @default(uuid())
+  taskId   String
+  text     String
+  done     Boolean @default(false)
+  position Float   @default(0)
+  task     Task    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+}
+
+model TaskDependency {
+  id          String @id @default(uuid())
+  taskId      String
+  dependsOnId String
+  task        Task   @relation("Dependent", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOn   Task   @relation("Prerequisite", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, dependsOnId])
+}
+
+model TaskEvent {
+  id        String    @id @default(uuid())
+  userId    String
+  taskId    String
+  type      EventType
+  fromDue   DateTime?
+  toDue     DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+}
+
+model FocusSession {
+  id             String   @id @default(uuid())
+  userId         String
+  taskId         String?
+  startedAt      DateTime
+  endedAt        DateTime
+  plannedMinutes Int
+  focusedSeconds Int
+  completedCycle Boolean  @default(false)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task           Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt])
+}
+
+model EnergyLog {
+  id        String   @id @default(uuid())
+  userId    String
+  level     Energy
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model XpEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  taskId    String?
+  amount    Int
+  reason    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task      Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+model UserAchievement {
+  id         String   @id @default(uuid())
+  userId     String
+  key        String
+  unlockedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+}
