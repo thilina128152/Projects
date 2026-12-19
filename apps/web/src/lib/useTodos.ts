@@ -9,6 +9,7 @@ export interface Todo {
   date: string | null;
   completedAt: string | null;
   weekly: boolean;
+  projectName?: string;
 }
 
 // This file handles data. The page only handles what you see.

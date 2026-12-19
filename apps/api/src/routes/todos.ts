@@ -7,7 +7,11 @@ import { withUserLock } from '../services/transaction.js';
 import { newTodo, todoUpdate } from '../lib/todoValidation.js';
 
 export const todosRouter = Router();
-const select = { id: true, title: true, status: true, dueDate: true, completedAt: true, recurrence: true, recurrenceEvery: true, projectId: true } satisfies Prisma.TaskSelect;
+const select = {
+  id: true, title: true, status: true, dueDate: true, completedAt: true,
+  recurrence: true, recurrenceEvery: true, projectId: true,
+  project: { select: { name: true, userId: true } }, userId: true,
+} satisfies Prisma.TaskSelect;
 type Task = Prisma.TaskGetPayload<{ select: typeof select }>;
 
 function serialize(task: Task) {
@@ -18,6 +22,7 @@ function serialize(task: Task) {
     date: task.dueDate?.toISOString().slice(0, 10) ?? null,
     completedAt: task.completedAt?.toISOString() ?? null,
     weekly: task.recurrence === 'WEEKLY',
+    ...(task.project?.userId === task.userId && { projectName: task.project.name }),
   };
 }
 const owned = (userId: string) => ({ userId, missionStep: null });

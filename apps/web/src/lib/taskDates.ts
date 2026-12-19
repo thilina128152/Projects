@@ -24,6 +24,15 @@ export function recentDays(today: string) {
   });
 }
 
+export function recentMonths(today: string) {
+  const date = new Date(`${today.slice(0, 7)}-01T12:00:00`);
+  return Array.from({ length: 12 }, () => {
+    const month = localDay(date).slice(0, 7);
+    date.setMonth(date.getMonth() - 1);
+    return month;
+  });
+}
+
 export function displayDay(day: string | null) {
   if (!day) return 'Date unavailable';
   if (day === localDay(new Date())) return 'Today';

@@ -2,15 +2,18 @@
 
 Projects is a small app for managing daily tasks and tracking project plans. Sign in to keep your work private and saved between visits.
 
-Open **Projects** from the task list to import a bulleted plan or structured JSON, review tasks and prerequisites, and save the plan. The project workspace shows milestones, completion progress, and the next task you can start.
+## Use the app
 
-New tasks appear under **Today**. Use **Edit** to schedule a task for a future date and move it to **Upcoming**. Checked tasks move to **Completed**, grouped by the day you finished them.
+- **My tasks** shows today's work, upcoming tasks, and completed tasks. Use **Edit** to schedule a task or repeat it weekly. Tasks linked to a project display its name beside the task details.
+- **Task history** has shortcuts for recent days. Open **Older history** to choose a month or a specific date. The month picker includes the last 12 months and earlier months with saved completions.
+- **Projects** accepts a bulleted plan or structured JSON. Use the prompt in the import screen to get a plan with dates and prerequisites from an AI tool. Review the milestones and correct any flagged prerequisites before saving.
+- Open a saved project to see its goal, overall completion percentage, and next available task. Check off tasks to update progress. A task becomes available once its prerequisites are complete.
 
-Use the recent-day shortcuts or **Older history** to find past completions. If you delete a task by accident, select **Undo** within ten seconds.
+Buttons and cards provide hover, press, and keyboard focus feedback. The background responds to the pointer and stays still when reduced motion is enabled.
 
 ## Run locally
 
-Start Docker Desktop, install dependencies, and configure `.env` from `.env.example` if needed. From this directory:
+Start Docker Desktop and configure `.env` from `.env.example` if needed. Run these commands from the project directory.
 
 ```powershell
 npm.cmd install
@@ -44,11 +47,10 @@ The list uses `/api/v1/todos` with a title, an optional planned date, and a done
 
 See [CODE_GUIDE.md](CODE_GUIDE.md) for a short walkthrough of what happens when you press Add and where to change the design.
 
-Start with these three files:
-
-1. `apps/web/src/pages/SimpleTasksPage.tsx` displays the task list and buttons.
-2. `apps/web/src/lib/useTodos.ts` loads, adds, checks, and deletes tasks.
-3. `apps/web/src/index.css` controls the fonts, colours, spacing, and rounded corners using ordinary CSS.
+- `apps/web/src/pages/SimpleTasksPage.tsx` renders the task dashboard and history filters.
+- `apps/web/src/pages/ProjectsPage.tsx` renders the import preview and saved project progress.
+- `apps/web/src/lib/projectImport.ts` parses pasted plans before they are saved.
+- `apps/web/src/index.css` holds the theme, layout, and control styles.
 
 `AuthPage.tsx` is the sign-in form. `lib/auth.tsx` keeps track of the signed-in account, and `lib/api.ts` handles authenticated requests. `apps/api/src/routes/todos.ts` saves task changes to PostgreSQL.
 

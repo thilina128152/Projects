@@ -13,6 +13,7 @@ export function AppBackground({ children }: { children: ReactNode }) {
     const canvas = canvasRef.current;
     const context = canvas?.getContext('2d');
     if (!canvas || !context) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     let pointer: Point | null = null;
     let frame = 0;
@@ -49,9 +50,9 @@ export function AppBackground({ children }: { children: ReactNode }) {
           dots.arc(dotX, dotY, radius, 0, Math.PI * 2);
         }
       }
-      context.fillStyle = '#8195aa';
+      context.fillStyle = '#789888';
       context.fill(grid);
-      context.fillStyle = '#6484a7';
+      context.fillStyle = '#638d76';
       context.fill(nearby);
     }
 
@@ -71,16 +72,23 @@ export function AppBackground({ children }: { children: ReactNode }) {
     }
 
     updateDots.current = (point) => {
-      pointer = point;
+      pointer = reducedMotion.matches ? null : point;
       scheduleDraw();
     };
 
+    function resetPointer() {
+      pointer = null;
+      scheduleDraw();
+    }
+
     resize();
     window.addEventListener('resize', resize);
+    reducedMotion.addEventListener('change', resetPointer);
     return () => {
       updateDots.current = null;
       window.cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
+      reducedMotion.removeEventListener('change', resetPointer);
     };
   }, []);
 

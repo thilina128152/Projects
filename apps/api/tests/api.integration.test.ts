@@ -124,6 +124,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Simple app with PostgreSQL', ()
     const updated = (await getProjects()).body.items.find((item: { id: string }) => item.id === created.body.id);
     expect(updated.nextTaskId).toBe(project.tasks[1].id);
     expect(updated.tasks[0].done).toBe(true);
+    await request(app).post('/api/v1/projects').auth(token, auth)
+      .send({ name: 'Website', goal: 'Launch the site', tasks: [{ title: 'Build' }] }).expect(201);
+    const todos = await request(app).get('/api/v1/todos').auth(token, auth).expect(200);
+    expect(todos.body.items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: project.tasks[0].id, title: 'Build', projectName: 'Deploy' }),
+      expect.objectContaining({ title: 'Build', projectName: 'Website' }),
+    ]));
     expect((await request(app).get('/api/v1/projects').auth(otherToken, auth).expect(200)).body.items).toEqual([]);
   });
 

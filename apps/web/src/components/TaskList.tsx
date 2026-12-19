@@ -57,6 +57,7 @@ export function TaskList({ tasks, busy, onToggle, onDelete, onEdit, today, showD
               aria-label={`${task.done ? 'Mark as not done' : 'Mark as done'}: ${task.title}`} />
             <span className="task-details">
               <span className={task.done ? 'task-title completed' : 'task-title'}>{task.title}</span>
+              {task.projectName && <span className="task-project-tag">{task.projectName}</span>}
               {showDates && task.date && <time className="task-date" dateTime={task.date}>{displayDay(task.date)}</time>}
               {task.weekly && !task.done && <span className="task-date">Weekly</span>}
             </span>

@@ -28,6 +28,7 @@ export function ProjectsPage({ onBack }: { onBack: () => void }) {
   const [importOpen, setImportOpen] = useState(false);
   const [preview, setPreview] = useState<ProjectPlan | null>(null);
   const [prerequisiteEdits, setPrerequisiteEdits] = useState<Record<number, string>>({});
+  const [editingPrerequisite, setEditingPrerequisite] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -48,6 +49,13 @@ export function ProjectsPage({ onBack }: { onBack: () => void }) {
   );
 
   const issues = invalidTasks?.flatMap((invalid, index) => invalid ? [index] : []) ?? [];
+  const planGroups: { name: string; start: number; tasks: ProjectPlan['tasks'] }[] = [];
+  editedTasks?.forEach((task, index) => {
+    const name = task.milestone || 'Tasks';
+    const lastGroup = planGroups.at(-1);
+    if (lastGroup?.name === name) lastGroup.tasks.push(task);
+    else planGroups.push({ name, start: index, tasks: [task] });
+  });
 
   function prepareImport(event: FormEvent) {
     event.preventDefault();
@@ -61,6 +69,7 @@ export function ProjectsPage({ onBack }: { onBack: () => void }) {
         }
       });
       setPrerequisiteEdits(edits);
+      setEditingPrerequisite(null);
       setPreview(plan);
     }
     catch (error) { setError(error instanceof SyntaxError ? 'The pasted JSON is incomplete or invalid.' : (error as Error).message); }
@@ -124,7 +133,10 @@ export function ProjectsPage({ onBack }: { onBack: () => void }) {
             {issues.length ? `${issues.length} ${issues.length === 1 ? 'task needs' : 'tasks need'} prerequisite fixes` : 'Prerequisites ready'}
           </p>
           {issues.length > 0 && <ul className="project-issue-list" aria-label="Tasks with invalid prerequisites">
-            {issues.map((index) => <li key={index}><a href={`#project-prerequisite-${index}`}>Task {index + 1}</a></li>)}
+            {issues.map((index) => <li key={index}><button type="button" onClick={() => {
+              setEditingPrerequisite(index);
+              window.requestAnimationFrame(() => document.getElementById(`project-prerequisite-${index}`)?.focus());
+            }}>Task {index + 1}</button></li>)}
           </ul>}
           <button className="primary-button" form="project-preview" disabled={busy || issues.length > 0}>
             {busy ? 'Saving…' : 'Save project'}
@@ -133,7 +145,7 @@ export function ProjectsPage({ onBack }: { onBack: () => void }) {
           <p>Paste a bulleted list, or use structured JSON for dates and prerequisites.</p>
           <details><summary>Prompt for an AI model</summary><p>{importPrompt}</p></details>
         </>}
-      </aside> : active && <ProjectOverview project={active} />}
+      </aside> : active && <ProjectNextStep project={active} />}
 
       <div className="project-content">
         {error && <p className="error-message" role="alert">{error}</p>}
@@ -154,22 +166,38 @@ export function ProjectsPage({ onBack }: { onBack: () => void }) {
             <form id="project-preview" className="project-form project-preview" onSubmit={saveProject}>
               <label>Project name<input value={preview.name} maxLength={120} required onChange={(event) => setPreview({ ...preview, name: event.target.value })} /></label>
               <label>Goal<textarea rows={2} value={preview.goal} maxLength={2000} required onChange={(event) => setPreview({ ...preview, goal: event.target.value })} /></label>
-              <ol>{preview.tasks.map((task, index) => <li key={index}>
-                <span className="project-preview-title">{task.title}</span>
-                {(task.milestone || task.date || (prerequisiteEdits[index] === undefined && !!task.dependsOn?.length)) &&
-                  <small className="project-preview-meta">{[
-                    task.milestone, task.date, prerequisiteEdits[index] === undefined && task.dependsOn?.length ? `After ${task.dependsOn.join(', ')}` : undefined,
-                  ].filter(Boolean).join(' · ')}</small>}
-                {prerequisiteEdits[index] !== undefined && <div className="project-prerequisite-edit">
-                  <label htmlFor={`project-prerequisite-${index}`}>Prerequisites</label>
-                  <input id={`project-prerequisite-${index}`} value={prerequisiteEdits[index]} aria-invalid={invalidTasks?.[index]}
-                    aria-describedby={invalidTasks?.[index] ? `prerequisite-error-${index}` : undefined}
-                    onChange={(event) => setPrerequisiteEdits({ ...prerequisiteEdits, [index]: event.target.value })} />
-                  {invalidTasks?.[index] && <small id={`prerequisite-error-${index}`} className="project-prerequisite-error">
-                    {index === 0 ? 'Clear this field for task 1.' : `Use task numbers 1–${index}, or leave blank.`}
-                  </small>}
-                </div>}
-              </li>)}</ol>
+              {planGroups.map(({ name, start, tasks }) => <section className="project-plan-group" key={start}>
+                <h3>{name}</h3>
+                <ol start={start + 1}>{tasks.map((task, offset) => {
+                  const index = start + offset;
+                  const isEditing = editingPrerequisite === index;
+                  const invalid = invalidTasks?.[index];
+                  return <li key={index}>
+                    <div className="project-plan-row">
+                      <div>
+                        <span className="project-preview-title">{task.title}</span>
+                        {(task.date || (!invalid && !!task.dependsOn?.length)) && <small className="project-preview-meta">{[
+                          task.date && displayDay(task.date), !invalid && task.dependsOn?.length ? `After ${task.dependsOn.join(', ')}` : undefined,
+                        ].filter(Boolean).join(' · ')}</small>}
+                      </div>
+                      {prerequisiteEdits[index] !== undefined && <button type="button"
+                        className={invalid ? 'project-fix project-prerequisite-error' : 'project-fix'}
+                        aria-expanded={isEditing} onClick={() => setEditingPrerequisite(isEditing ? null : index)}>
+                        {isEditing ? 'Close' : invalid ? 'Fix prerequisites' : 'Edit prerequisites'}
+                      </button>}
+                    </div>
+                    {isEditing && <div className="project-prerequisite-edit">
+                      <label htmlFor={`project-prerequisite-${index}`}>Prerequisites</label>
+                      <input id={`project-prerequisite-${index}`} value={prerequisiteEdits[index]} aria-invalid={invalid}
+                        aria-describedby={invalid ? `prerequisite-error-${index}` : undefined}
+                        onChange={(event) => setPrerequisiteEdits({ ...prerequisiteEdits, [index]: event.target.value })} />
+                      {invalid && <small id={`prerequisite-error-${index}`} className="project-prerequisite-error">
+                        {index === 0 ? 'Clear this field for task 1.' : `Use task numbers 1–${index}, or leave blank.`}
+                      </small>}
+                    </div>}
+                  </li>;
+                })}</ol>
+              </section>)}
               <button className="primary-button project-mobile-save" disabled={busy || issues.length > 0}>
                 {busy ? 'Saving…' : 'Save project'}
               </button>
@@ -183,10 +211,24 @@ export function ProjectsPage({ onBack }: { onBack: () => void }) {
 
 function ProjectProgress({ project, busy, onToggle }: { project: Project; busy: boolean; onToggle: (task: ProjectTask) => void }) {
   const milestones = [...new Set(project.tasks.map((task) => task.milestone))];
+  const total = project.tasks.length;
+  const done = project.tasks.filter((task) => task.done).length;
+  const percent = total ? Math.floor(done / total * 100) : 0;
 
   return <section className="project-panel project-progress">
     <h2>{project.name}</h2>
     <p className="project-goal">{project.goal}</p>
+    <div className="project-progress-summary">
+      <div className="project-progress-heading">
+        <div>
+          <span id="overall-progress-label">Overall progress</span>
+          <p>{done} of {total} {total === 1 ? 'task' : 'tasks'} complete</p>
+        </div>
+        <strong aria-hidden="true">{percent}%</strong>
+      </div>
+      <progress aria-labelledby="overall-progress-label" aria-valuetext={`${percent}% complete, ${done} of ${total} tasks`}
+        value={done} max={total || 1} />
+    </div>
     {milestones.map((milestone) => {
       const tasks = project.tasks.filter((task) => task.milestone === milestone);
       return <section className="task-section" key={milestone}>
@@ -207,18 +249,12 @@ function ProjectProgress({ project, busy, onToggle }: { project: Project; busy: 
   </section>;
 }
 
-function ProjectOverview({ project }: { project: Project }) {
-  const done = project.tasks.filter((task) => task.done).length;
+function ProjectNextStep({ project }: { project: Project }) {
   const next = project.tasks.find((task) => task.id === project.nextTaskId);
 
-  return <aside className="project-panel project-sidebar" aria-labelledby="project-progress-heading">
-    <h2 id="project-progress-heading">Progress</h2>
-    <label>{done} of {project.tasks.length} tasks complete
-      <progress value={done} max={project.tasks.length || 1} />
-    </label>
-    {next && <p className="project-next"><strong>Next step</strong>{next.title}</p>}
-    {!next && project.tasks.length > 0 && <p className="project-next">
-      {done === project.tasks.length ? 'Project complete.' : 'Remaining tasks are waiting on prerequisites.'}
-    </p>}
+  return <aside className="project-panel project-sidebar" aria-labelledby="project-next-heading">
+    <h2 id="project-next-heading">Next step</h2>
+    <p>{next?.title ?? (project.tasks.some((task) => !task.done) ? 'Remaining tasks are waiting on prerequisites.' :
+      project.tasks.length ? 'Project complete.' : 'No tasks in this project.')}</p>
   </aside>;
 }
