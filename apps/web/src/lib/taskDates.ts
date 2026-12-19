@@ -7,6 +7,12 @@ export function localDay(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
+export function tomorrow() {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return localDay(date);
+}
+
 export function recentDays(today: string) {
   const date = new Date(`${today}T12:00:00`);
   return Array.from({ length: 7 }, (_, index) => {

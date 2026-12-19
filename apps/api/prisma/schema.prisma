@@ -87,6 +87,7 @@ model Project {
   userId String
   name   String
   color  String @default("#1F8A83")
+  goal   String?
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   tasks  Task[]
   mission Mission?
@@ -120,6 +121,7 @@ model Task {
   id              String     @id @default(uuid())
   userId          String
   projectId       String?
+  projectMilestone String?
   categoryId      String?
   parentId        String?
   title           String
@@ -132,6 +134,7 @@ model Task {
   reminderSentAt  DateTime?
   recurrence      Recurrence @default(NONE)
   recurrenceEvery Int        @default(1)
+  repeatSourceId  String?
   estimateMinutes Int?
   actualMinutes   Int?
   postponeCount   Int        @default(0)

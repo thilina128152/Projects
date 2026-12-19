@@ -1,6 +1,8 @@
-# Daymark
+# Projects
 
-Daymark is a small to-do app for planning ahead and seeing what you finished. Sign in to keep your task list private and saved between visits.
+Projects is a small app for managing daily tasks and tracking project plans. Sign in to keep your work private and saved between visits.
+
+Open **Projects** from the task list to import a bulleted plan or structured JSON, review tasks and prerequisites, and save the plan. The project workspace shows milestones, completion progress, and the next task you can start.
 
 New tasks appear under **Today**. Use **Edit** to schedule a task for a future date and move it to **Upcoming**. Checked tasks move to **Completed**, grouped by the day you finished them.
 
@@ -52,6 +54,6 @@ Start with these three files:
 
 The previous frontend screens are stored in `archive/advanced-ui` and are not part of the running app. The active frontend does not use Tailwind, charts, drag-and-drop, or a page router.
 
-The retired API features and their tests are in `archive/advanced-api`. The running API has only account routes, `/todos`, and `/api/health`. Older database fields remain so existing saved data is not removed.
+The retired API features and their tests are in `archive/advanced-api`. The running API provides account routes, `/api/v1/todos`, `/api/v1/projects`, and `/api/health`.
 
 The font stack uses the device's system font: the native Apple font on iPhone and Mac, with system fallbacks on Windows and other devices. No font download is needed.

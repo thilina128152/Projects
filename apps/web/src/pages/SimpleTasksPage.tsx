@@ -8,13 +8,16 @@ function monthLabel(month: string) {
   return new Date(`${month}-01T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 }
 
-export function SimpleTasksPage() {
+export function SimpleTasksPage({ onOpenProjects }: { onOpenProjects: () => void }) {
   const { tasks, loading, loadFailed, busy, error, addTask, toggleTask, editTask, deleteTask, undo, undoDelete, dismissUndo, reload } = useTodos();
   const [title, setTitle] = useState('');
+  const [search, setSearch] = useState('');
   const [today, setToday] = useState(() => localDay(new Date()));
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedMonth, setSelectedMonth] = useState('');
-  const sections = taskSections(tasks, today);
+  const searchTerm = search.trim().toLocaleLowerCase();
+  const matchingTasks = searchTerm ? tasks.filter((task) => task.title.toLocaleLowerCase().includes(searchTerm)) : tasks;
+  const sections = taskSections(matchingTasks, today);
   const allTasks = selectedDay === null && selectedMonth === '';
   const showToday = allTasks || selectedDay === today;
   const completed = sections.completed.filter((group) => {
@@ -22,10 +25,11 @@ export function SimpleTasksPage() {
     if (selectedMonth) return group.day?.startsWith(selectedMonth);
     return true;
   });
-  const months = Array.from(new Set(sections.completed.flatMap(({ day }) => day ? [day.slice(0, 7)] : [])));
-  const actions = { busy, onToggle: toggleTask, onDelete: deleteTask, onEdit: editTask };
+  const months = Array.from(new Set(taskSections(tasks, today).completed.flatMap(({ day }) => day ? [day.slice(0, 7)] : [])));
+  const actions = { busy, today, onToggle: toggleTask, onDelete: deleteTask, onEdit: editTask };
 
   function chooseDay(day: string | null) {
+    setSearch('');
     setSelectedMonth('');
     setSelectedDay(day);
   }
@@ -74,6 +78,7 @@ export function SimpleTasksPage() {
         <div className="history-fields">
           <label>Month
             <select value={selectedMonth} onChange={(event) => {
+              setSearch('');
               setSelectedDay(null);
               setSelectedMonth(event.target.value);
             }}>
@@ -100,6 +105,23 @@ export function SimpleTasksPage() {
         </button>
       </form>
 
+      <label className="screen-reader-only" htmlFor="task-search">Search tasks</label>
+      <input id="task-search" type="search" className="task-search" placeholder="Search tasks…"
+        value={search} onChange={(event) => {
+          setSelectedDay(null);
+          setSelectedMonth('');
+          setSearch(event.target.value);
+        }} />
+
+      <button type="button" className="projects-entry" onClick={onOpenProjects}>
+        <span className="projects-entry-icon" aria-hidden="true"><span /></span>
+        <span className="projects-entry-label">
+          <strong>Projects</strong>
+          <span>Import a plan and track its progress</span>
+        </span>
+        <span className="projects-entry-chevron" aria-hidden="true" />
+      </button>
+
       {error && <p className="error-message" role="alert">{error}</p>}
       {undo && <div className="undo-bar">
         <span role="status">Task deleted</span>
@@ -112,9 +134,9 @@ export function SimpleTasksPage() {
           <button className="text-button" onClick={() => reload()}>Try again</button>
         </div>
       )}
-      {!loading && !loadFailed && allTasks && tasks.length === 0 && (
+      {!loading && !loadFailed && allTasks && matchingTasks.length === 0 && (
         <div className="empty-list">
-          <p>No tasks yet</p>
+          <p>{searchTerm ? 'No matching tasks.' : 'No tasks yet'}</p>
         </div>
       )}
       {!loading && !loadFailed && selectedMonth && completed.length === 0 && (

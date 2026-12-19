@@ -57,8 +57,8 @@ try {
   children.push(web);
   web.on('error', (error) => { console.error(error.message); stop(1); });
   web.on('exit', () => { if (!stopping) stop(1); });
-  console.log(`\nDaymark is running at ${origin}\nPress Ctrl+C to stop the app. Database data is preserved.\n`);
+  console.log(`\nProjects is running at ${origin}\nPress Ctrl+C to stop the app. Database data is preserved.\n`);
 } catch (error) {
-  console.error(`Could not start Daymark: ${error.message}`);
+  console.error(`Could not start Projects: ${error.message}`);
   stop(1);
 }

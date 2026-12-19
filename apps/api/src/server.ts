@@ -2,7 +2,7 @@ import { config } from './config.js';
 import { createApp } from './app.js';
 import { prisma } from './db.js';
 
-const server = createApp().listen(config.PORT, config.HOST, () => console.log(`Daymark API listening on ${config.HOST}:${config.PORT}`));
+const server = createApp().listen(config.PORT, config.HOST, () => console.log(`Projects API listening on ${config.HOST}:${config.PORT}`));
 
 const shutdown = async () => {
   const timeout = setTimeout(() => process.exit(1), 15_000);

@@ -19,7 +19,7 @@ async function api(path, method = 'GET', data) {
 }
 try {
   const html = await fetch(base).then((r) => r.text());
-  assert.ok(html.includes('<title>Daymark</title>'));
+  assert.ok(html.includes('<title>Projects</title>'));
   const script = html.match(/src="([^"]+\.js)"/)[1];
   const bundle = await fetch(new URL(script, base)).then((r) => r.text());
   assert.ok(!bundle.includes('DevOps Missions'));
@@ -32,7 +32,7 @@ try {
   const retiredRoute = await fetch(`${base}/api/v1/missions`, { headers: { Authorization: `Bearer ${token}` } });
   assert.equal(retiredRoute.status, 404);
   const { item } = await api('/todos', 'POST', { title: 'A simple task', date: '2099-06-20' });
-  assert.deepEqual(item, { id: item.id, title: 'A simple task', done: false, date: '2099-06-20', completedAt: null });
+  assert.deepEqual(item, { id: item.id, title: 'A simple task', done: false, date: '2099-06-20', completedAt: null, weekly: false });
   assert.equal((await api('/todos')).items.length, 1);
   const checked = (await api(`/todos/${item.id}`, 'PATCH', { done: true })).item;
   assert.equal(checked.done, true);

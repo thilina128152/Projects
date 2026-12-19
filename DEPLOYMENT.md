@@ -4,7 +4,7 @@ For a usable local app without building application images, run `npm.cmd run sta
 
 ## Local deployment
 
-Run commands from the Daymark project directory. Start Docker Desktop with Linux containers enabled. Copy `.env.example` to `.env` if the file does not exist, then set a unique database password and a random JWT secret of at least 32 characters. Keep `.env` out of version control.
+Run commands from the Projects project directory. Start Docker Desktop with Linux containers enabled. Copy `.env.example` to `.env` if the file does not exist, then set a unique database password and a random JWT secret of at least 32 characters. Keep `.env` out of version control.
 
 ```powershell
 docker compose config --quiet

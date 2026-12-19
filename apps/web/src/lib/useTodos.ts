@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, post, patch, del } from './api';
+import { api, post, patch, del, ApiError } from './api';
 
 export interface Todo {
   id: string;
@@ -8,6 +8,7 @@ export interface Todo {
   done: boolean;
   date: string | null;
   completedAt: string | null;
+  weekly: boolean;
 }
 
 // This file handles data. The page only handles what you see.
@@ -27,7 +28,10 @@ export function useTodos() {
   });
 
   async function refreshTasks() {
-    await queryClient.invalidateQueries({ queryKey: ['todos'] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['todos'] }),
+      queryClient.invalidateQueries({ queryKey: ['projects'] }),
+    ]);
   }
 
   async function addTask(title: string) {
@@ -51,18 +55,18 @@ export function useTodos() {
     try {
       await patch(`/todos/${task.id}`, { done: !task.done });
       await refreshTasks();
-    } catch {
-      setError('Could not update the task. Please try again.');
+    } catch (error) {
+      setError(error instanceof ApiError ? error.message : 'Could not update the task. Please try again.');
     } finally {
       setBusy(false);
     }
   }
 
-  async function editTask(id: string, title: string, date: string | null) {
+  async function editTask(id: string, changes: { title?: string; date?: string | null; weekly?: boolean }) {
     setBusy(true);
     setError('');
     try {
-      await patch(`/todos/${id}`, { title, date });
+      await patch(`/todos/${id}`, changes);
       await refreshTasks();
       return true;
     } catch {

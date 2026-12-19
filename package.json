@@ -1,5 +1,5 @@
 {
-  "name": "daymark",
+  "name": "projects",
   "private": true,
   "workspaces": ["apps/*"],
   "scripts": {

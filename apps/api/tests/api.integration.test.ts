@@ -44,7 +44,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Simple app with PostgreSQL', ()
   it('adds, saves, checks, unchecks, and deletes a task', async () => {
     const created = await request(app).post('/api/v1/todos').auth(token, { type: 'bearer' }).send({ title: '  Buy milk  ' }).expect(201);
     const id = created.body.item.id;
-    expect(created.body.item).toEqual({ id, title: 'Buy milk', done: false, date: null, completedAt: null });
+    expect(created.body.item).toEqual({ id, title: 'Buy milk', done: false, date: null, completedAt: null, weekly: false });
     const list = await request(app).get('/api/v1/todos').auth(token, { type: 'bearer' }).expect(200);
     expect(list.body.items).toEqual([created.body.item]);
     const checked = await request(app).patch(`/api/v1/todos/${id}`).auth(token, { type: 'bearer' }).send({ done: true }).expect(200);
@@ -88,6 +88,43 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Simple app with PostgreSQL', ()
     await request(app).post(`${url}/restore`).auth(token, { type: 'bearer' }).send(deleted.body).expect(204);
     const restored = await request(app).get('/api/v1/todos').auth(token, { type: 'bearer' }).expect(200);
     expect(restored.body.items).toEqual([edited.body.item]);
+  });
+
+  it('keeps weekly completions and creates only one next occurrence, even on retries', async () => {
+    const task = await db.task.create({ data: { userId, title: 'Bins' } });
+    const url = `/api/v1/todos/${task.id}`;
+    const patchTask = (body: object) => request(app).patch(url).auth(token, { type: 'bearer' }).send(body);
+    await patchTask({ weekly: true }).expect(400);
+    await patchTask({ weekly: true, date: '2026-12-29' }).expect(200);
+    await Promise.all([patchTask({ done: true }).expect(200), patchTask({ done: true }).expect(200)]);
+    await patchTask({ done: false }).expect(200);
+    const finished = await patchTask({ done: true }).expect(200);
+    const list = await request(app).get('/api/v1/todos').auth(token, { type: 'bearer' }).expect(200);
+    expect(list.body.items).toHaveLength(2);
+    expect(list.body.items).toEqual(expect.arrayContaining([
+      finished.body.item,
+      expect.objectContaining({ title: 'Bins', date: '2027-01-05', done: false, weekly: true }),
+    ]));
+  });
+
+  it('imports a private project and advances the next step after a prerequisite is completed', async () => {
+    const auth = { type: 'bearer' as const };
+    const payload = { name: 'Deploy', goal: 'Publish the app', tasks: [
+      { title: 'Build', milestone: 'Prepare' },
+      { title: 'Deploy', milestone: 'Release', dependsOn: [1], date: '2099-01-05' },
+    ] };
+    await request(app).post('/api/v1/projects').auth(token, auth).send({ ...payload, tasks: [{ title: 'Loop', dependsOn: [1] }] }).expect(400);
+    const created = await request(app).post('/api/v1/projects').auth(token, auth).send(payload).expect(201);
+    const getProjects = () => request(app).get('/api/v1/projects').auth(token, auth).expect(200);
+    const project = (await getProjects()).body.items.find((item: { id: string }) => item.id === created.body.id);
+    expect(project.nextTaskId).toBe(project.tasks[0].id);
+    expect(project.tasks[1].waitingFor).toEqual(['Build']);
+    await request(app).patch(`/api/v1/todos/${project.tasks[1].id}`).auth(token, auth).send({ done: true }).expect(409);
+    await request(app).patch(`/api/v1/todos/${project.tasks[0].id}`).auth(token, auth).send({ done: true }).expect(200);
+    const updated = (await getProjects()).body.items.find((item: { id: string }) => item.id === created.body.id);
+    expect(updated.nextTaskId).toBe(project.tasks[1].id);
+    expect(updated.tasks[0].done).toBe(true);
+    expect((await request(app).get('/api/v1/projects').auth(otherToken, auth).expect(200)).body.items).toEqual([]);
   });
 
   it('keeps each account’s list private', async () => {

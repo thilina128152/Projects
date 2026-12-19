@@ -8,6 +8,7 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { authRouter } from './routes/auth.js';
 import { prisma } from './db.js';
 import { todosRouter } from './routes/todos.js';
+import { projectsRouter } from './routes/projects.js';
 
 export function createApp() {
   const app = express();
@@ -26,6 +27,7 @@ export function createApp() {
   v1.use('/auth', authRouter);
   v1.use(requireAuth);
   v1.use('/todos', todosRouter);
+  v1.use('/projects', projectsRouter);
   app.use('/api/v1', v1);
 
   app.use(notFoundHandler);
