@@ -1,4 +1,4 @@
-# Today — a local-first daily to-do app
+# Projects - Todo app that prioritizes projects
 
 A single-page, no-backend to-do app: today's tasks, a progress ring, priorities,
 search, an offline "Ask about your day" analysis panel, an AI-tool-usage log, and
