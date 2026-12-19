@@ -1,8 +1,10 @@
-# My tasks
+# Daymark
 
-A small to-do app: add a task, mark it done, or delete it. One screen, with a basic sign-in so your list stays private and saved.
+Daymark is a small to-do app for planning ahead and seeing what you finished. Sign in to keep your task list private and saved between visits.
 
 New tasks appear under **Today**. Use **Edit** to schedule a task for a future date and move it to **Upcoming**. Checked tasks move to **Completed**, grouped by the day you finished them.
+
+Use the recent-day shortcuts or **Older history** to find past completions. If you delete a task by accident, select **Undo** within ten seconds.
 
 ## Run locally
 

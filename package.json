@@ -1,5 +1,5 @@
 {
-  "name": "taskforge",
+  "name": "daymark",
   "private": true,
   "workspaces": ["apps/*"],
   "scripts": {

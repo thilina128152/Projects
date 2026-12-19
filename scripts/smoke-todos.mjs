@@ -19,7 +19,7 @@ async function api(path, method = 'GET', data) {
 }
 try {
   const html = await fetch(base).then((r) => r.text());
-  assert.ok(html.includes('<title>My tasks</title>'));
+  assert.ok(html.includes('<title>Daymark</title>'));
   const script = html.match(/src="([^"]+\.js)"/)[1];
   const bundle = await fetch(new URL(script, base)).then((r) => r.text());
   assert.ok(!bundle.includes('DevOps Missions'));

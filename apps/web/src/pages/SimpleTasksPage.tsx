@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useAuth } from '../lib/auth';
 import { useTodos } from '../lib/useTodos';
 import { PlusIcon } from '../components/TaskIcons';
 import { TaskList } from '../components/TaskList';
@@ -10,7 +9,6 @@ function monthLabel(month: string) {
 }
 
 export function SimpleTasksPage() {
-  const { logout } = useAuth();
   const { tasks, loading, loadFailed, busy, error, addTask, toggleTask, editTask, deleteTask, undo, undoDelete, dismissUndo, reload } = useTodos();
   const [title, setTitle] = useState('');
   const [today, setToday] = useState(() => localDay(new Date()));
@@ -58,7 +56,6 @@ export function SimpleTasksPage() {
     <main className="tasks-page">
       <header className="page-header">
         <h1>My tasks</h1>
-        <button className="text-button" onClick={logout}>Sign out</button>
       </header>
 
       <div className="recent-days" role="group" aria-label="Recent days">
