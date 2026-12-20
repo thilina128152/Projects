@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { post, setAccessToken, tryRefresh, get } from './api';
+import { desktop } from './desktop';
 import type { User } from './types';
 
 type Theme = User['theme'];
@@ -35,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      if (await tryRefresh()) {
+      if (desktop || await tryRefresh()) {
         try {
           const restored = (await get<{ user: User }>('/auth/me')).user;
           applyTheme(restored.theme);

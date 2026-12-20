@@ -1,0 +1,36 @@
+{
+  "name": "projects-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Projects task and project planner for Windows",
+  "author": "Projects",
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:app": "node prepare.mjs",
+    "start": "electron .",
+    "package:win": "npm run prepare:app && electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@embedded-postgres/windows-x64": "16.16.0-beta.19",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.projects.desktop",
+    "productName": "Projects",
+    "artifactName": "Projects-Setup-${version}-${arch}.${ext}",
+    "directories": { "output": "dist" },
+    "files": ["main.cjs", "database.cjs", "preload.cjs", "icon.ico", "package.json"],
+    "extraResources": [
+      { "from": ".tmp/payload", "to": "payload", "filter": ["**/*", "!node_modules/**"] },
+      { "from": ".tmp/payload/node_modules", "to": "payload/node_modules" }
+    ],
+    "win": { "target": "nsis", "icon": "icon.ico", "signExecutable": false },
+    "nsis": { "deleteAppDataOnUninstall": false },
+    "npmRebuild": false,
+    "publish": null
+  }
+}

@@ -1,6 +1,22 @@
 # Projects
 
-Projects is a small app for managing daily tasks and tracking project plans. Sign in to keep your work private and saved between visits.
+Projects is a small app for managing daily tasks and tracking project plans. Use the desktop app offline or sign in to a hosted web workspace.
+
+## Windows desktop app
+
+Download the Windows x64 installer from [GitHub Releases](https://github.com/thilina128152/Projects/releases). The desktop app opens directly to a local workspace and saves tasks and projects on your device. Install it as a regular Windows user. The download bundles the runtime and database.
+
+Select **Open online** and enter the HTTPS address of a hosted Projects site to open its sign-in page in your default browser. The desktop and online workspaces keep separate data.
+
+To build the installer on Windows x64 with Node.js 22.12 or newer, run these commands from the project directory.
+
+```powershell
+npm.cmd ci
+npm.cmd ci --prefix desktop
+npm.cmd run package:win --prefix desktop
+```
+
+Find the installer in `desktop/dist`.
 
 ## Use the app
 
