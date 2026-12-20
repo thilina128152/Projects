@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
@@ -40,6 +40,14 @@ const schemaSql = execFileSync(process.execPath, [
 await writeFile(resolve(payload, 'schema.sql'), schemaSql);
 await cp(resolve(root, 'apps/web/dist'), resolve(payload, 'web'), { recursive: true });
 for (const name of packages) {
-  await cp(resolve(modules, name), resolve(payload, 'node_modules', name), { recursive: true });
+  await cp(resolve(modules, name), resolve(payload, 'node_modules', name), {
+    recursive: true,
+    // Prisma can leave a temporary engine next to the real DLL if a build was interrupted.
+    filter: (path) => !/\.tmp\d+$/.test(path),
+  });
 }
-await cp(resolve(desktop, 'node_modules/@embedded-postgres/windows-x64'), resolve(payload, 'postgres'), { recursive: true });
+await cp(resolve(desktop, 'node_modules/@embedded-postgres/windows-x64'), resolve(payload, 'postgres'), {
+  recursive: true,
+  // The database and its command-line launcher do not use the graphical wxWidgets libraries.
+  filter: (path) => !/^wx(?:base|msw).*\.dll$/i.test(basename(path)),
+});

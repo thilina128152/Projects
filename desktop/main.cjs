@@ -24,7 +24,7 @@ async function start() {
   const origin = `http://127.0.0.1:${server.address().port}`;
   const desktopToken = randomBytes(32).toString('hex');
   Object.assign(process.env, {
-    DATABASE_URL: database.connectionString,
+    DATABASE_URL: database.connectionString + '?connection_limit=4',
     JWT_ACCESS_SECRET: database.jwt,
     CLIENT_ORIGIN: origin,
     NODE_ENV: 'production',

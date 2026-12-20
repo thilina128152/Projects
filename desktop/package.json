@@ -1,6 +1,6 @@
 {
   "name": "projects-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Projects task and project planner for Windows",
   "author": "Projects",
@@ -28,7 +28,8 @@
       { "from": ".tmp/payload", "to": "payload", "filter": ["**/*", "!node_modules/**"] },
       { "from": ".tmp/payload/node_modules", "to": "payload/node_modules" }
     ],
-    "win": { "target": "nsis", "icon": "icon.ico", "signExecutable": false },
+    "compression": "maximum",
+    "win": { "target": "nsis", "icon": "icon.ico", "signExecutable": false, "electronLanguages": ["en-US"] },
     "nsis": { "deleteAppDataOnUninstall": false },
     "npmRebuild": false,
     "publish": null

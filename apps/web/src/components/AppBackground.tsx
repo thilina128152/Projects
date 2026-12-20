@@ -72,7 +72,9 @@ export function AppBackground({ children }: { children: ReactNode }) {
     }
 
     updateDots.current = (point) => {
-      pointer = reducedMotion.matches ? null : point;
+      if (reducedMotion.matches || (point === null && pointer === null)) return;
+      if (point && pointer && Math.abs(point.x - pointer.x) < 2 && Math.abs(point.y - pointer.y) < 2) return;
+      pointer = point;
       scheduleDraw();
     };
 

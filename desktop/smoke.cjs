@@ -2,11 +2,11 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { mkdtemp, rm } = require('node:fs/promises');
 const { createServer } = require('node:http');
-const { join } = require('node:path');
+const { join, resolve } = require('node:path');
 const { startDatabase } = require('./database.cjs');
 
 async function main() {
-  const payload = join(__dirname, '.tmp', 'payload');
+  const payload = process.argv[2] ? resolve(process.argv[2]) : join(__dirname, '.tmp', 'payload');
   const profile = await mkdtemp(join(__dirname, '.tmp', 'desktop-smoke-'));
   const desktopToken = 'virtual-desktop-smoke-test';
   let db;
@@ -19,7 +19,8 @@ async function main() {
     await once(server, 'listening');
     const origin = `http://127.0.0.1:${server.address().port}`;
     Object.assign(process.env, {
-      DATABASE_URL: db.connectionString, JWT_ACCESS_SECRET: db.jwt, NODE_ENV: 'production', CLIENT_ORIGIN: origin,
+      DATABASE_URL: db.connectionString + '?connection_limit=4',
+      JWT_ACCESS_SECRET: db.jwt, NODE_ENV: 'production', CLIENT_ORIGIN: origin,
     });
     const apiPath = join(payload, 'api.cjs');
     delete require.cache[require.resolve(apiPath)];
@@ -49,6 +50,10 @@ async function main() {
 
   try {
     let origin = await open();
+    const [buffers] = await api.prisma.$queryRaw`SHOW shared_buffers`;
+    const [connections] = await api.prisma.$queryRaw`SHOW max_connections`;
+    assert.equal(buffers.shared_buffers, '32MB');
+    assert.equal(connections.max_connections, '12');
     assert.equal((await fetch(origin)).status, 403);
     assert.equal((await request(origin, '/')).status, 200);
     assert.equal((await request(origin, '/api/v1/auth/me')).status, 200);
@@ -62,7 +67,7 @@ async function main() {
     console.log('Desktop guest workspace and task persistence passed.');
   } finally {
     await close();
-    await rm(profile, { recursive: true, force: true });
+    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });
   }
 }
 

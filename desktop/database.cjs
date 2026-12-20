@@ -78,17 +78,24 @@ async function startDatabase(data, payload) {
     }
   }
 
-  const running = await pg('pg_ctl', ['status', '-D', cluster]).then(() => true, (error) => {
-    if (error.code === 3) return false;
+  const mayBeRunning = await access(join(cluster, 'postmaster.pid')).then(() => true, (error) => {
+    if (error.code === 'ENOENT') return false;
     throw error;
   });
-  if (running) await stop();
+  if (mayBeRunning) {
+    const running = await pg('pg_ctl', ['status', '-D', cluster]).then(() => true, (error) => {
+      if (error.code === 3) return false;
+      throw error;
+    });
+    if (running) await stop();
+  }
 
   const port = await freePort();
   const connectionString = `postgresql://projects:${secrets.password}@${host}:${port}/postgres`;
   try {
     const starter = spawn(join(bin, 'pg_ctl.exe'), [
-      'start', '-D', cluster, '-l', join(data, 'postgres.log'), '-w', '-t', '45', '-o', `-h ${host} -p ${port}`,
+      'start', '-D', cluster, '-l', join(data, 'postgres.log'), '-w', '-t', '45',
+      '-o', `-h ${host} -p ${port} -c shared_buffers=32MB -c max_connections=12`,
     ], { windowsHide: true, stdio: 'ignore' });
     const [exitCode] = await once(starter, 'exit');
     if (exitCode !== 0) throw new Error('The local PostgreSQL server did not start. See postgres.log for details.');
